@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+tests/
+results/*
+uploads/*
+!results/.gitkeep
+!uploads/.gitkeep
+!weights/.gitkeep
+.env*
+*.md
+.git

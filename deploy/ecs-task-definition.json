@@ -1,0 +1,93 @@
+{
+  "family": "lung-fibrosis",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "2048",
+  "memory": "4096",
+  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "backend",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/lung-fibrosis-backend:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "LUNG_FIBROSIS_APP_ENV", "value": "production" },
+        { "name": "LUNG_FIBROSIS_ALLOW_DOCS", "value": "false" },
+        { "name": "LUNG_FIBROSIS_LOG_LEVEL", "value": "WARNING" },
+        { "name": "LUNG_FIBROSIS_FRONTEND_ORIGINS", "value": "https://yourdomain.com" },
+        { "name": "LUNG_FIBROSIS_TRUSTED_HOSTS", "value": "yourdomain.com,api.yourdomain.com" },
+        { "name": "LUNG_FIBROSIS_ARTIFACT_RETENTION_HOURS", "value": "24" }
+      ],
+      "secrets": [
+        {
+          "name": "LUNG_FIBROSIS_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:lung-fibrosis/api-key"
+        }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "python -c \"import urllib.request, json; data=json.load(urllib.request.urlopen('http://127.0.0.1:8000/health/ready')); exit(0 if data.get('ready') else 1)\""],
+        "interval": 30,
+        "timeout": 10,
+        "retries": 3,
+        "startPeriod": 60
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/lung-fibrosis",
+          "awslogs-region": "<REGION>",
+          "awslogs-stream-prefix": "backend"
+        }
+      }
+    },
+    {
+      "name": "frontend",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/lung-fibrosis-frontend:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 3000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "API_INTERNAL_URL", "value": "http://localhost:8000" },
+        { "name": "NEXT_PUBLIC_API_URL", "value": "https://api.yourdomain.com" },
+        { "name": "NEXT_PUBLIC_SITE_URL", "value": "https://yourdomain.com" }
+      ],
+      "secrets": [
+        {
+          "name": "BACKEND_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:lung-fibrosis/api-key"
+        }
+      ],
+      "dependsOn": [
+        {
+          "containerName": "backend",
+          "condition": "HEALTHY"
+        }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 30
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/lung-fibrosis",
+          "awslogs-region": "<REGION>",
+          "awslogs-stream-prefix": "frontend"
+        }
+      }
+    }
+  ]
+}

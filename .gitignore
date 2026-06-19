@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# ML artifacts (large files — not committed)
+backend/weights/*.pth
+backend/weights/*.pt
+backend/weights/train_config.json
+backend/uploads/*
+backend/results/*
+ml/data/
+ml/eval_results/
+!backend/weights/.gitkeep
+!backend/uploads/.gitkeep
+!backend/results/.gitkeep
+
+# Environment
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Node
+node_modules/
+frontend/.next/
+frontend/out/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Database
+*.db
+*.sqlite3
+
+# Logs
+*.log
+
+# Codex
+.codex
